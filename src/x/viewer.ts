@@ -7,7 +7,8 @@ import { normalizeHandle, type RelationshipRecord } from "../core/relationships.
 /** X boots every page with this inline script; its `session.user_id` is you. */
 const BOOTSTRAP = "window.__INITIAL_STATE__=";
 /** Desktop layouts link to your profile from the side navigation. */
-const PROFILE_LINK = 'a[data-testid="AppTabBar_Profile_Link"]';
+const PROFILE_LINK =
+  'a[data-testid="AppTabBar_Profile_Link"], nav a[aria-label="Profile"], nav a[aria-label="Profilo"]';
 
 /**
  * The signed-in account's numeric id, read from X's inline bootstrap data.
@@ -57,10 +58,10 @@ export function createViewerFilter(
     if (records.length === 0) {
       return records;
     }
-    if (id === undefined) {
+    handle ??= viewerHandleFromNav(doc);
+    if (!handle && id === undefined) {
       id = viewerIdFromBootstrap(doc);
     }
-    handle ??= viewerHandleFromNav(doc);
     return records.filter((record) => !(id && record.id === id) && record.handle !== handle);
   };
 }

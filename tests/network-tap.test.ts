@@ -28,6 +28,11 @@ const makeWindow = (fetchImpl: typeof fetch) => ({
 describe("isApiUrl", () => {
   it("matches X's API paths only", () => {
     expect(isApiUrl(API_URL)).toBe(true);
+    expect(isApiUrl("https://api.x.com/graphql/example/HomeTimeline")).toBe(true);
+    expect(isApiUrl("https://example.com/graphql/example/HomeTimeline")).toBe(false);
+    expect(isApiUrl("https://example.com/path?next=/i/api/graphql/example/HomeTimeline")).toBe(
+      false,
+    );
     expect(isApiUrl("https://x.com/i/api/1.1/friendships/show.json")).toBe(true);
     expect(isApiUrl("https://abs.twimg.com/responsive-web/client-web/main.js")).toBe(false);
   });

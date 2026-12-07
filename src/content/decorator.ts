@@ -2,7 +2,9 @@ import type { RelationshipRecord } from "../core/relationships.js";
 import type { RelationshipStore } from "../core/store.js";
 import { BADGE_ATTR, BADGE_HANDLE_ATTR, badgeKind, createBadge } from "../ui/badge.js";
 import { themeOf } from "../ui/theme.js";
+import { viewerHandleFromRelay } from "../x/react-props.js";
 import { badgeSlot, handleOf, SELECTORS } from "../x/selectors.js";
+import { viewerHandleFromNav } from "../x/viewer.js";
 
 /** Set on <html> so content.css can switch the badge palette for X's dark themes. */
 export const THEME_ATTR = "data-nod-theme";
@@ -28,8 +30,6 @@ export type Decorator = {
  */
 export function installDecorator({ document: doc, store, readReact }: DecoratorOptions): Decorator {
   const win = doc.defaultView;
-  // Remember which author we already asked React about, per header element.
-  const reactTried = new WeakMap<Element, string>();
   let pending = false;
 
   const syncTheme = (): void => {
@@ -42,8 +42,10 @@ export function installDecorator({ document: doc, store, readReact }: DecoratorO
 
   const scan = (): void => {
     syncTheme();
+    const firstPost = doc.querySelector(SELECTORS.tweet);
+    const viewer = viewerHandleFromNav(doc) ?? (firstPost && viewerHandleFromRelay(firstPost));
     for (const userName of doc.querySelectorAll(SELECTORS.userName)) {
-      decorate(userName);
+      decorate(userName, viewer);
     }
   };
 
@@ -63,13 +65,16 @@ export function installDecorator({ document: doc, store, readReact }: DecoratorO
     }
   };
 
-  const decorate = (userName: Element): void => {
+  const decorate = (userName: Element, viewer: string | null): void => {
     const handle = handleOf(userName);
     const existing = userName.querySelector<HTMLElement>(`[${BADGE_ATTR}]`);
+    if (handle && handle === viewer) {
+      existing?.remove();
+      return;
+    }
     let relationship = handle ? store.get(handle) : undefined;
 
-    if (handle && !relationship && readReact && reactTried.get(userName) !== handle) {
-      reactTried.set(userName, handle);
+    if (handle && !relationship && readReact) {
       const article = userName.closest(SELECTORS.tweet);
       if (article) {
         store.upsertMany(readReact(article));

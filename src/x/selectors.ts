@@ -1,11 +1,9 @@
-/**
- * Everything that depends on X's DOM lives here, so a markup change is a
- * one-file fix. Verified against x.com on 2026-11-18.
- */
+const CURRENT_HEADER = "article .x-middot-group:has(a[href*='/status/'])";
+
 export const SELECTORS = {
-  tweet: 'article[data-testid="tweet"]',
+  tweet: "article",
   /** Author header of a tweet: display name row + "@handle · time" row. Also used in quotes. */
-  userName: '[data-testid="User-Name"]',
+  userName: `[data-testid="User-Name"], ${CURRENT_HEADER}`,
 } as const;
 
 const HANDLE_TEXT = /^@([A-Za-z0-9_]{1,15})$/;
@@ -42,6 +40,16 @@ export function handleOf(userName: Element): string | null {
  * badges (verified, affiliate). Absent when the name isn't a link, e.g. in quotes.
  */
 export function nameRow(userName: Element): Element | null {
+  if (userName.classList.contains("x-middot-group")) {
+    const handle = findHandleLink(userName);
+    if (!handle) return null;
+    for (const link of userName.querySelectorAll<HTMLAnchorElement>("a[href]")) {
+      if (link !== handle && link.pathname === handle.pathname && link.textContent?.trim()) {
+        return link.parentElement;
+      }
+    }
+    return null;
+  }
   const link = userName.firstElementChild?.querySelector("a[href]");
   const row = link?.firstElementChild ?? null;
   return row && link !== findHandleLink(userName) ? row : null;

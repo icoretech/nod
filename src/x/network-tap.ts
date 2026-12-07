@@ -3,9 +3,6 @@
  * It never issues requests, never changes them, and never delays them.
  */
 
-/** X's API traffic: GraphQL (/i/api/graphql/...) plus the older REST paths. */
-const API_PATH = /\/i\/api\/(?:graphql|1\.1|2)\//;
-
 export type JsonListener = (json: unknown, url: string) => void;
 
 type TapWindow = {
@@ -14,7 +11,19 @@ type TapWindow = {
 };
 
 export function isApiUrl(url: string): boolean {
-  return API_PATH.test(url);
+  let target: URL;
+  try {
+    target = new URL(url, "https://x.com");
+  } catch {
+    return false;
+  }
+  if (target.origin !== "https://x.com" && target.origin !== "https://api.x.com") {
+    return false;
+  }
+  return (
+    /^\/i\/api\/(?:graphql|1\.1|2)\//.test(target.pathname) ||
+    (target.origin === "https://api.x.com" && target.pathname.startsWith("/graphql/"))
+  );
 }
 
 export function installNetworkTap(win: TapWindow, onJson: JsonListener): () => void {

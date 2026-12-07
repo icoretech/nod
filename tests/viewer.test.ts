@@ -47,6 +47,10 @@ describe("viewerIdFromBootstrap", () => {
 });
 
 describe("viewerHandleFromNav", () => {
+  it("uses the current profile navigation link when test IDs are absent", () => {
+    document.body.innerHTML = '<nav><a aria-label="Profile" href="/Example_Viewer"></a></nav>';
+    expect(viewerHandleFromNav(document)).toBe("example_viewer");
+  });
   it("reads the handle from the side navigation's profile link", () => {
     expect(viewerHandleFromNav(document)).toBeNull();
     setNav("Example_Viewer");
