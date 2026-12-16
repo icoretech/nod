@@ -78,11 +78,35 @@ describe("installNetworkTap", () => {
 
   it("never lets a listener error reach X", () => {
     const win = makeWindow(vi.fn());
-    installNetworkTap(win, () => {
+    const restore = installNetworkTap(win, () => {
       throw new Error("boom");
     });
     const xhr = new win.XMLHttpRequest() as unknown as FakeXhr;
     xhr.open("GET", API_URL);
     expect(() => xhr.respond("{}")).not.toThrow();
+    restore();
   });
+});
+
+it("observes only the current API request when an XHR is reused or reopened", () => {
+  const win = makeWindow(vi.fn());
+  const seen: unknown[] = [];
+  const restore = installNetworkTap(win, (json, url) => seen.push([url, json]));
+  try {
+    const xhr = new win.XMLHttpRequest() as unknown as FakeXhr;
+    xhr.open("GET", API_URL);
+    xhr.respond('{"first":true}');
+    xhr.open("GET", "/home");
+    xhr.respond('{"unrelated":true}');
+    xhr.open("GET", API_URL);
+    const next = "/i/api/2/example";
+    xhr.open("GET", next);
+    xhr.respond('{"last":true}');
+    expect(seen).toEqual([
+      [API_URL, { first: true }],
+      [next, { last: true }],
+    ]);
+  } finally {
+    restore();
+  }
 });

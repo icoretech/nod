@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { RelationshipRecord } from "../src/core/relationships.js";
-import { createViewerFilter, viewerHandleFromNav, viewerIdFromBootstrap } from "../src/x/viewer.js";
+import { createViewer, viewerHandleFromNav, viewerIdFromBootstrap } from "../src/x/viewer.js";
 
 /** Same layout as x.com's inline bootstrap script (Nov 2026), trimmed. */
 const bootstrap = (session: object) =>
@@ -58,10 +58,10 @@ describe("viewerHandleFromNav", () => {
   });
 });
 
-describe("createViewerFilter", () => {
+describe("createViewer", () => {
   it("drops the signed-in account by id and keeps everyone else", () => {
     setBootstrap(bootstrap({ user_id: "7" }));
-    const withoutViewer = createViewerFilter(document);
+    const withoutViewer = createViewer(document, () => {}).withoutViewer;
     const kept = withoutViewer([
       record("me", "7"),
       record("sample_author", "8"),
@@ -71,7 +71,7 @@ describe("createViewerFilter", () => {
   });
 
   it("falls back to the profile link, which may render later", () => {
-    const withoutViewer = createViewerFilter(document);
+    const withoutViewer = createViewer(document, () => {}).withoutViewer;
     expect(withoutViewer([record("me")])).toHaveLength(1);
     setNav("Me");
     expect(withoutViewer([record("me"), record("other")]).map((r) => r.handle)).toEqual(["other"]);
@@ -79,11 +79,22 @@ describe("createViewerFilter", () => {
 
   it("parses the bootstrap script only once", () => {
     setBootstrap(bootstrap({ user_id: "7" }));
-    const withoutViewer = createViewerFilter(document);
+    const withoutViewer = createViewer(document, () => {}).withoutViewer;
     withoutViewer([record("someone", "1")]);
     setBootstrap(bootstrap({ user_id: "1" }));
     expect(withoutViewer([record("me", "7"), record("someone", "1")]).map((r) => r.handle)).toEqual(
       ["someone"],
     );
   });
+});
+
+it("follows a profile switch even if the original bootstrap id is still present", () => {
+  setBootstrap(bootstrap({ user_id: "7" }));
+  const filter = createViewer(document, () => {}).withoutViewer;
+  const records = [record("first", "7"), record("second", "8")];
+  expect(filter(records)).toEqual([records[1]]);
+  setNav("first");
+  expect(filter(records)).toEqual([records[1]]);
+  setNav("second");
+  expect(filter(records)).toEqual([records[0]]);
 });

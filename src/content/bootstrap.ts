@@ -4,7 +4,7 @@ import { extractRelationships } from "../core/relationships.js";
 import { RelationshipStore } from "../core/store.js";
 import { installNetworkTap } from "../x/network-tap.js";
 import { relationshipsFromReact } from "../x/react-props.js";
-import { createViewerFilter } from "../x/viewer.js";
+import { createViewer } from "../x/viewer.js";
 import { installDecorator } from "./decorator.js";
 
 const INSTALLED = Symbol.for("nod.installed");
@@ -14,16 +14,17 @@ if (typeof document !== "undefined" && !Reflect.get(globalThis, INSTALLED)) {
 
   const store = new RelationshipStore();
   // Your own account looks like a stranger in X's data; keep it out of the store.
-  const withoutViewer = createViewerFilter(document);
+  const viewer = createViewer(document, () => store.clear());
   installNetworkTap(window, (json) => {
-    store.upsertMany(withoutViewer(extractRelationships(json)));
+    store.upsertMany(viewer.withoutViewer(extractRelationships(json)));
   });
 
   const start = (): void => {
     installDecorator({
       document,
       store,
-      readReact: (article) => withoutViewer(relationshipsFromReact(article)),
+      viewer,
+      readReact: (article) => viewer.withoutViewer(relationshipsFromReact(article)),
     });
   };
   if (document.readyState === "loading") {

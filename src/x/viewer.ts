@@ -1,4 +1,6 @@
 import { normalizeHandle, type RelationshipRecord } from "../core/relationships.js";
+import { viewerHandleFromRelay } from "./react-props.js";
+import { SELECTORS } from "./selectors.js";
 
 // X describes the signed-in account exactly like a stranger (followed_by and
 // following both false), so without this your own posts would read
@@ -44,26 +46,33 @@ export function viewerHandleFromNav(doc: Document): string | null {
   return match?.[1] ? normalizeHandle(match[1]) : null;
 }
 
-/**
- * Returns a filter that drops the signed-in account from a batch of records.
- * The bootstrap script and the side navigation appear after document_start, so
- * each is looked up again until it shows up; the script is parsed only once.
- */
-export function createViewerFilter(
-  doc: Document,
-): (records: RelationshipRecord[]) => RelationshipRecord[] {
+/** Share the active viewer between network updates and DOM scans. */
+export function createViewer(doc: Document, onSwitch: () => void) {
   let id: string | null | undefined;
   let handle: string | null = null;
-  return (records) => {
-    if (records.length === 0) {
-      return records;
+
+  function currentHandle(): string | null {
+    const nav = viewerHandleFromNav(doc);
+    const post = nav ? null : doc.querySelector(SELECTORS.tweet);
+    const current = nav ?? (post && viewerHandleFromRelay(post));
+    if (current && current !== handle) {
+      const switched = handle !== null;
+      handle = current;
+      if (switched) onSwitch();
     }
-    handle ??= viewerHandleFromNav(doc);
-    if (!handle && id === undefined) {
-      id = viewerIdFromBootstrap(doc);
-    }
-    return records.filter((record) => !(id && record.id === id) && record.handle !== handle);
-  };
+    return handle;
+  }
+
+  function withoutViewer(records: RelationshipRecord[]): RelationshipRecord[] {
+    if (records.length === 0) return records;
+    const viewer = currentHandle();
+    // The bootstrap id belongs to the initial page load, even after an account switch.
+    if (viewer) return records.filter((record) => record.handle !== viewer);
+    if (id === undefined) id = viewerIdFromBootstrap(doc);
+    return records.filter((record) => !id || record.id !== id);
+  }
+
+  return { currentHandle, withoutViewer };
 }
 
 type JsonObject = Record<string, unknown>;

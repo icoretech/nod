@@ -218,3 +218,64 @@ describe("installDecorator", () => {
     expect(badges().map((b) => b.dataset.nodBadge)).toEqual(["mutual"]);
   });
 });
+
+it("ignores a display name that looks like someone else's handle", () => {
+  document.body.innerHTML = tweetHtml("author").replace("Display Name", "@other");
+  decorate([
+    { handle: "other", followedBy: false, following: false },
+    { handle: "author", followedBy: true, following: true },
+  ]);
+  expect(summary()).toEqual([["mutual", "Mutual"]]);
+  expect(badges()[0]?.parentElement?.className).toBe("name-row");
+});
+
+const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+it("updates recycled links and text nodes without a manual scan", async () => {
+  document.body.innerHTML = tweetHtml("friend");
+  decorate([{ handle: "friend", followedBy: true, following: false }]);
+  await nextFrame();
+  await nextFrame();
+  expect(badges()).toHaveLength(1);
+  for (const link of document.querySelectorAll("a")) {
+    link.setAttribute("href", link.getAttribute("href")?.replace("friend", "other") ?? "");
+  }
+  const text = document.querySelector(".handle span")?.firstChild as Text;
+  text.data = "@other";
+  await nextFrame();
+  await nextFrame();
+  expect(badges()).toHaveLength(0);
+});
+
+it("refreshes existing labels and tooltips when X changes language", async () => {
+  document.body.innerHTML = tweetHtml("friend");
+  decorate([{ handle: "friend", followedBy: true, following: true }]);
+  await nextFrame();
+  await nextFrame();
+  document.documentElement.lang = "it-IT";
+  await nextFrame();
+  await nextFrame();
+  expect(summary()).toEqual([["mutual", "Vi seguite"]]);
+  expect(badges()[0]?.title).toBe("Vi seguite a vicenda");
+});
+
+it("drops the previous viewer's cached relationships after an account switch", () => {
+  document.body.innerHTML = `<nav><a aria-label="Profile" href="/first"></a></nav>${tweetHtml("friend")}`;
+  const store = decorate([{ handle: "friend", followedBy: true, following: true }]);
+  expect(summary()).toEqual([["mutual", "Mutual"]]);
+  document.querySelector("nav a")?.setAttribute("href", "/second");
+  decorator?.scan();
+  expect(badges()).toHaveLength(0);
+  store.upsertMany([{ handle: "friend", followedBy: false, following: false }]);
+  decorator?.scan();
+  expect(summary()).toEqual([["not-following", "Doesn't follow you"]]);
+});
+
+it("does not restore badges from an animation frame queued before teardown", async () => {
+  document.body.innerHTML = tweetHtml("friend");
+  decorate([{ handle: "friend", followedBy: true, following: true }]);
+  decorator?.teardown();
+  await nextFrame();
+  expect(badges()).toHaveLength(0);
+  expect(document.documentElement.hasAttribute(THEME_ATTR)).toBe(false);
+});

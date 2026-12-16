@@ -20,7 +20,7 @@
   "version": {
     "license": "MIT",
     "release_notes": {
-      "en-US": "Follow badges are back on X's redesigned feed, including quoted posts. Nod can now read the relationship from posts already on screen and keeps your own posts unlabeled."
+      "en-US": "Nod now checks the author's profile link and refreshes follow labels when posts, accounts or languages change."
     },
     "approval_notes": "content.js is bundled (not minified) with Vite from the TypeScript sources in the attached source archive. To rebuild: Node.js 24+, then `npm ci && npm run build`; the add-on is output to dist/firefox. Full instructions are in README.md, section \"Build for AMO reviewers\".\n\nHow it works: the content script runs in the MAIN world on x.com only. It passively reads the JSON responses that X's own web client already downloads (including api.x.com/graphql/ and the older /i/api/ routes), extracts the per-user `followed_by` / `following` flags, and inserts a small label next to the author's name. To leave the user's own posts unlabeled, it reads the signed-in account's id (`session.user_id`) from X's inline `window.__INITIAL_STATE__` script or the handle from X's profile navigation or cached Relay viewer record. When a timeline response preceded the content script, Nod reads the rendered post's author and relationship fields from React props or their Relay record references. It makes no network requests of its own, uses no storage and declares no permissions. It is also tested on Firefox for Android (Firefox 160 on Android 15): the manifest declares gecko_android with the same 142.0 minimum, and the same code runs on the mobile x.com layout."
   },

@@ -38,11 +38,23 @@ export function installNetworkTap(win: TapWindow, onJson: JsonListener): () => v
 function tapXhr(Xhr: typeof XMLHttpRequest, onJson: JsonListener): () => void {
   const proto = Xhr.prototype;
   const originalOpen = proto.open;
+  const listeners = new WeakMap<XMLHttpRequest, () => void>();
 
   proto.open = function open(this: XMLHttpRequest, ...args: unknown[]) {
     const url = String(args[1] ?? "");
+    // open() may replace an unfinished request, even with a non-API URL.
+    const previous = listeners.get(this);
+    if (previous) {
+      this.removeEventListener("load", previous);
+      listeners.delete(this);
+    }
     if (isApiUrl(url)) {
-      this.addEventListener("load", () => readXhr(this, url, onJson));
+      const loaded = () => {
+        listeners.delete(this);
+        readXhr(this, url, onJson);
+      };
+      listeners.set(this, loaded);
+      this.addEventListener("load", loaded, { once: true });
     }
     return Reflect.apply(originalOpen, this, args);
   } as typeof proto.open;

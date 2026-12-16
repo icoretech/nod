@@ -33,7 +33,12 @@ export function relationshipFromUser(node: JsonObject): RelationshipRecord | nul
   const perspectives = isObject(node.relationship_perspectives)
     ? node.relationship_perspectives
     : null;
-  if (core && perspectives && typeof core.screen_name === "string") {
+  if (
+    core &&
+    perspectives &&
+    typeof core.screen_name === "string" &&
+    typeof perspectives.followed_by === "boolean"
+  ) {
     return toRecord(core.screen_name, perspectives, node.rest_id);
   }
 
@@ -72,7 +77,9 @@ function toRecord(screenName: string, source: JsonObject, id: unknown): Relation
 export function extractRelationships(root: unknown, maxDepth = 64): RelationshipRecord[] {
   const found = new Map<string, RelationshipRecord>();
   const seen = new WeakSet<object>();
-  const stack: Array<{ value: unknown; depth: number }> = [{ value: root, depth: 0 }];
+  const stack: Array<{ value: unknown; depth: number; fieldsOnly?: boolean }> = [
+    { value: root, depth: 0 },
+  ];
 
   while (stack.length > 0) {
     const item = stack.pop();
@@ -82,7 +89,7 @@ export function extractRelationships(root: unknown, maxDepth = 64): Relationship
     const { value, depth } = item;
     seen.add(value);
 
-    if (!Array.isArray(value)) {
+    if (!item.fieldsOnly && !Array.isArray(value)) {
       const record = relationshipFromUser(value);
       if (record) {
         found.set(record.handle, record);
@@ -97,7 +104,11 @@ export function extractRelationships(root: unknown, maxDepth = 64): Relationship
     for (let i = children.length - 1; i >= 0; i--) {
       const child = children[i];
       if (isObject(child)) {
-        stack.push({ value: child, depth: depth + 1 });
+        // The parent already read legacy user fields with the enclosing rest_id.
+        // Still walk any nested users without treating these fields as a second user.
+        const fieldsOnly =
+          !Array.isArray(value) && child === value.legacy && typeof child.screen_name === "string";
+        stack.push({ value: child, depth: depth + 1, fieldsOnly });
       }
     }
   }

@@ -24,12 +24,18 @@ export class RelationshipStore {
       this.records.set(handle, { followedBy, following });
       changed = true;
     }
-    if (changed) {
-      for (const listener of this.listeners) {
-        listener();
-      }
-    }
+    if (changed) this.notify();
     return changed;
+  }
+
+  clear(): void {
+    if (!this.records.size) return;
+    this.records.clear();
+    this.notify();
+  }
+
+  private notify(): void {
+    for (const listener of this.listeners) listener();
   }
 
   subscribe(listener: () => void): () => void {

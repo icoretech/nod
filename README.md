@@ -109,7 +109,8 @@ Use `org.mozilla.firefox_beta` or `org.mozilla.fenix` for Beta or Nightly.
 X includes follow relationships in the data it sends to your browser. Nod reads
 the `followed_by` and `following` fields from those responses, or from a
 rendered post when the response was missed. It keeps the relationships in memory
-for the current tab and updates the labels as you scroll.
+for the current tab and updates the labels as you scroll. When X shows a
+different signed-in account, Nod clears the previous account's relationships.
 
 The extension runs only on `https://x.com/*`. It makes no network requests of
 its own and has no accounts, analytics, or persistent storage.

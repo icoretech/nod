@@ -12,7 +12,9 @@ const PROFILE_PATH = /^\/([A-Za-z0-9_]{1,15})$/;
 /** The "@handle" link inside a User-Name block. */
 export function findHandleLink(userName: Element): HTMLAnchorElement | null {
   for (const link of userName.querySelectorAll<HTMLAnchorElement>("a[href]")) {
-    if (HANDLE_TEXT.test(link.textContent?.trim() ?? "")) {
+    // A display name can itself be "@someone". Trust it only when the link agrees.
+    const handle = HANDLE_TEXT.exec(link.textContent?.trim() ?? "")?.[1];
+    if (handle && link.pathname.toLowerCase() === `/${handle.toLowerCase()}`) {
       return link;
     }
   }

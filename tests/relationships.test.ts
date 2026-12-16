@@ -147,3 +147,20 @@ describe("RelationshipStore", () => {
     expect(store.get("a")).toEqual({ followedBy: false, following: false });
   });
 });
+
+it("keeps the wrapper id when a legacy user has no nested id", () => {
+  expect(
+    extractRelationships({ rest_id: "7", legacy: { screen_name: "me", followed_by: false } }),
+  ).toEqual([{ id: "7", handle: "me", followedBy: false, following: false }]);
+});
+
+it("uses complete legacy fields when newer relationship data is incomplete", () => {
+  expect(
+    extractRelationships({
+      rest_id: "7",
+      core: { screen_name: "me" },
+      relationship_perspectives: {},
+      legacy: { screen_name: "me", followed_by: true },
+    }),
+  ).toEqual([{ id: "7", handle: "me", followedBy: true, following: false }]);
+});

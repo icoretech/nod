@@ -82,3 +82,35 @@ it("resolves the rendered tweet's Relay references when the network response was
   decorator.scan();
   expect(article.querySelector("[data-nod-badge]")).toBeNull();
 });
+
+it("removes the badge when a recycled row stops being a post header", () => {
+  const article = post("sample");
+  document.body.append(article);
+  const store = new RelationshipStore();
+  store.upsertMany([{ handle: "sample", following: true, followedBy: true }]);
+  decorator = installDecorator({ document, store });
+  decorator.scan();
+  expect(article.querySelector("[data-nod-badge]")).not.toBeNull();
+  article.querySelector('a[href*="/status/"]')?.remove();
+  decorator.scan();
+  expect(article.querySelector("[data-nod-badge]")).toBeNull();
+});
+
+it("does not refill the cache from a previous viewer's rendered posts", () => {
+  document.body.innerHTML = '<nav><a aria-label="Profile" href="/first"></a></nav>';
+  const article = post("sample");
+  document.body.append(article);
+  const store = new RelationshipStore();
+  decorator = installDecorator({
+    document,
+    store,
+    readReact: () => [{ handle: "sample", following: true, followedBy: true }],
+  });
+  decorator.scan();
+  expect(article.querySelector("[data-nod-badge]")?.textContent).toBe("Mutual");
+  document.querySelector("nav a")?.setAttribute("href", "/second");
+  decorator.scan();
+  decorator.scan();
+  expect(article.querySelector("[data-nod-badge]")).toBeNull();
+  expect(store.size).toBe(0);
+});
