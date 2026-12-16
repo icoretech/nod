@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/icoretech/nod/compare/v0.3.0...v0.3.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* keep follow badges aligned with the post author and active account ([95b0871](https://github.com/icoretech/nod/commit/95b087194ef0c8b229790e939c6029e7107ce17f))
+
 ## [0.3.0](https://github.com/icoretech/nod/compare/v0.2.0...v0.3.0) (2026-12-07)
 
 
